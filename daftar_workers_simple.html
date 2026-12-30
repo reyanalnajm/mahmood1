@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#153d35"><title>دفتر العمال</title>
+<style>
+:root{--green:#176b56;--deep:#153d35;--bg:#f3f6f4;--card:#fff;--ink:#17251f;--muted:#6c7b73;--line:#e3eae5;--red:#b33a32;--amber:#fff6df}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;font-size:15px;line-height:1.55}
+header{background:var(--deep);color:white;padding:18px max(16px,calc((100% - 1040px)/2));}header .brand{font-size:22px;font-weight:800}header p{margin:3px 0 0;color:#d3e4dc;font-size:13px}
+main{max-width:1040px;margin:auto;padding:16px}.nav{display:flex;gap:8px;overflow:auto;padding-bottom:12px}.nav button{flex:1;min-width:105px}
+button{font:inherit;font-weight:700;border:0;border-radius:11px;padding:11px 15px;background:var(--green);color:white;cursor:pointer}button.light{background:#e8f0eb;color:#24483a}button.red{background:#fff0ee;color:var(--red)}button.small{padding:7px 10px;font-size:13px}
+.page{display:none}.page.active{display:block}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 14px;box-shadow:0 2px 8px #183c2b08}
+h2{font-size:19px;margin:0 0 12px}h3{font-size:16px;margin:0 0 10px}.sub{font-size:13px;color:var(--muted);margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.stat{background:#f7faf8;border:1px solid var(--line);border-radius:13px;padding:13px;min-width:0}.stat span{display:block;color:var(--muted);font-size:12px}.stat b{display:block;font-size:clamp(17px,3vw,23px);margin-top:5px;overflow-wrap:anywhere}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.field{min-width:0}.field.full{grid-column:1/-1}label{display:block;font-size:13px;color:var(--muted);margin-bottom:5px}
+input,select,textarea{width:100%;max-width:100%;min-width:0;border:1px solid #ccd8d0;border-radius:10px;padding:12px;background:white;font:inherit;color:var(--ink)}input:focus,select:focus,textarea:focus{outline:2px solid #9bcab4;border-color:var(--green)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}.worker-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.worker{border:1px solid var(--line);border-radius:14px;padding:13px;background:white;min-width:0}.worker-top{display:flex;justify-content:space-between;gap:8px;align-items:center}.worker-name{font-weight:800;font-size:17px;overflow-wrap:anywhere}.balance{font-size:19px;font-weight:800;margin:8px 0 2px}.muted{color:var(--muted);font-size:12px}.positive{color:#147448}.negative{color:var(--red)}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:500px}th,td{padding:10px 8px;text-align:right;border-bottom:1px solid var(--line)}th{font-size:12px;color:var(--muted);background:#f8faf9}
+.note{padding:11px;border-radius:11px;background:var(--amber);font-size:13px;color:#68521b}.empty{padding:24px;text-align:center;color:var(--muted);background:#f8faf9;border-radius:12px}
+.back{margin-bottom:10px}.detail-head{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}.big-balance{font-size:27px;font-weight:900}.hidden{display:none!important}
+@media(max-width:640px){main{padding:11px}.grid{grid-template-columns:1fr 1fr}.worker-list{grid-template-columns:1fr}.fields{grid-template-columns:1fr}.field.full{grid-column:auto}.card{padding:13px}header{padding:15px 13px}.nav button{padding:10px 11px;font-size:13px}}
+@media print{header,.nav,.no-print,button{display:none!important}body{background:white}main{padding:0}.page{display:none!important}#report.page{display:block!important}.card{box-shadow:none;border:0}}
+</style></head>
+<body>
+<header><div class="brand">دفتر العمال</div><p>دوامهم، حسابهم، والدفعات — كل شيء مرتب بمكان واحد</p></header>
+<main>
+<nav class="nav no-print">
+<button data-page="dashboard">الرئيسية</button><button class="light" data-page="workers">العمال</button><button class="light" data-page="attendance">تسجيل دوام</button><button class="light" data-page="reports">الكشوفات</button><button class="light" data-page="backup">حفظ ونسخ</button>
+</nav>
+
+<section id="dashboard" class="page active">
+<div class="grid">
+<div class="stat"><span>عدد العمال</span><b id="countWorkers">0</b></div>
+<div class="stat"><span>دوام اليوم</span><b id="countToday">0</b></div>
+<div class="stat"><span>إجمالي المتبقي للعمال</span><b id="totalDue">0.00 د.أ</b></div>
+</div>
+<div class="card" style="margin-top:14px"><h2>حسابات العمال</h2><p class="sub">اختاري العامل لفتح حسابه وإضافة دوام أو تسجيل المبلغ الذي حاسبتيه عليه.</p><div id="dashWorkers" class="worker-list"></div><div id="dashEmpty" class="empty">لسه ما أضفنا عمال. افتحي صفحة «العمال» واضغطي إضافة عامل.</div></div>
+</section>
+
+<section id="workers" class="page">
+<div class="card"><h2 id="workerFormTitle">إضافة عامل جديد</h2><input type="hidden" id="editId"><div class="fields">
+<div class="field"><label>اسم العامل</label><input id="newName" placeholder="اكتبي اسم العامل"></div>
+<div class="field"><label>أجرته باليوم (دينار)</label><input id="newRate" type="number" min="0" step=".25" placeholder="مثال: 20"></div>
+</div><div class="actions"><button id="saveWorker">حفظ العامل</button><button class="light" id="clearWorker">إلغاء</button></div></div>
+<div class="card"><h2>قائمة العمال</h2><div id="allWorkers" class="worker-list"></div><div id="workersEmpty" class="empty">لا يوجد عمال مضافون حتى الآن.</div></div>
+</section>
+
+<section id="attendance" class="page">
+<div class="card"><h2>تسجيل دوام عامل</h2><p class="sub">اختاري العامل والتاريخ، واكتبي المبلغ الذي استحقه في هذا اليوم. تقدري تضيفي أيام قديمة بأي تاريخ.</p>
+<div class="fields">
+<div class="field"><label>اسم العامل</label><select id="attWorker"></select></div>
+<div class="field"><label>تاريخ الدوام</label><input id="attDate" type="date"></div>
+<div class="field"><label>المبلغ المستحق لهذا اليوم (دينار)</label><input id="attAmount" type="number" min="0" step=".01" placeholder="مثال: 22.50"></div>
+</div><div class="actions"><button id="saveAttendance">حفظ دوام اليوم</button></div><p class="muted">اختاري أي تاريخ سابق أو اليوم، واكتبي المبلغ الذي استحقه العامل في ذلك اليوم. كل يوم ممكن يكون بمبلغ مختلف.</p></div>
+<div class="card"><h2>دوام اليوم المختار</h2><div id="dayRows"></div></div>
+</section>
+
+<section id="account" class="page">
+<button class="light back no-print" id="backHome">← رجوع</button>
+<div class="card"><div class="detail-head"><div><h2 id="accountName">حساب العامل</h2><div class="muted" id="accountRate"></div></div><button class="light no-print" id="editFromAccount">تعديل بياناته</button></div>
+<div class="grid" style="margin-top:13px">
+<div class="stat"><span>مستحق له من الدوام</span><b id="aEarned">0.00</b></div>
+<div class="stat"><span>إجمالي ما حاسبتيه / دفعتيه</span><b id="aPaid">0.00</b></div>
+<div class="stat"><span>المتبقي له</span><b id="aBalance">0.00</b></div>
+</div></div>
+<div class="card no-print"><h2>إضافة حركة على حسابه</h2><p class="sub">مثلاً: داوم اليوم، أعطيته 50 دينار، أخذ سلفة، أو أضفت له مبلغًا.</p>
+<div class="fields">
+<div class="field"><label>نوع الحركة</label><select id="moveType"><option value="work">دوام / مبلغ مستحق له</option><option value="paid">أنا حاسبته / أعطيته مبلغ</option><option value="advance">سلفة أخذها</option><option value="extra">إضافة مبلغ مستحق له</option><option value="deduct">خصم عليه</option></select></div>
+<div class="field"><label>التاريخ</label><input id="moveDate" type="date"></div>
+<div class="field"><label>المبلغ (للدفعة أو السلفة أو غيرها)</label><input id="moveAmount" type="number" min="0" step=".01" placeholder="اكتبي المبلغ"></div>
+<div class="field"><label>ملاحظة (اختياري)</label><input id="moveNote" placeholder="مثلاً: دفعة عن الأسبوع"></div>
+</div><div class="actions"><button id="saveMove">حفظ الحركة</button></div><p class="muted">اكتبي المبلغ بنفسك لكل حركة. لا يشترط أن تتكرر نفس اليومية من يوم لآخر.</p></div>
+<div class="card"><h2>سجل حسابه</h2><div id="accountRows"></div></div>
+</section>
+
+<section id="reports" class="page">
+<div class="card"><h2>كشف حساب عامل</h2><div class="fields">
+<div class="field"><label>العامل</label><select id="reportWorker"></select></div>
+<div class="field"><label>من تاريخ</label><input id="reportFrom" type="date"></div>
+<div class="field"><label>إلى تاريخ</label><input id="reportTo" type="date"></div>
+</div><div class="actions"><button id="makeReport">عرض الكشف</button><button class="light" id="print">طباعة الكشف / حفظ PDF</button></div></div>
+<div class="card" id="reportOutput"><div class="empty">اختاري العامل واضغطي عرض الكشف.</div></div>
+</section>
+
+<section id="backup" class="page">
+<div class="card"><h2>حفظ بياناتك</h2><div class="note">البيانات تُحفظ تلقائيًا على نفس المتصفح والجهاز. ولضمان عدم ضياعها، نزّلي نسخة احتياطية واحتفظي فيها بمكان آمن. المزامنة بين الكمبيوتر والموبايل تحتاج ربطًا سحابيًا إضافيًا.</div>
+<div class="actions"><button id="downloadBackup">تنزيل نسخة احتياطية</button><label class="field" style="max-width:260px"><span class="muted">استعادة نسخة محفوظة</span><input id="restoreFile" type="file" accept=".json,application/json"></label></div></div>
+</section>
+</main>
+<script>
+const KEY='daftar_workers_v2';let db=JSON.parse(localStorage.getItem(KEY)||'null')||{workers:[],entries:[]};let current=null;
+const $=id=>document.getElementById(id),today=()=>new Date().toLocaleDateString('en-CA');
+$('attDate').value=today();$('moveDate').value=today();
+function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function fmt(n){return (Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' د.أ'}
+function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function wkr(id){return db.workers.find(w=>w.id===id)}
+function label(e){return ({work:'دوام / مبلغ مستحق',half:'دوام نصف يوم',paid:'دفعة / حاسبته',advance:'سلفة',extra:'إضافة مستحقات',deduct:'خصم'})[e.type]||'حركة'}
+function calc(id,arr=db.entries){let es=arr.filter(e=>e.workerId===id),earned=0,paid=0,days=0;for(let e of es){if(e.type==='work'||e.type==='half'){earned+=Number(e.amount??(e.rate*(e.type==='work'?1:.5)));days+=e.type==='half'?.5:1}else if(e.type==='extra')earned+=e.amount;else if(['paid','advance','deduct'].includes(e.type))paid+=e.amount}return{earned,paid,balance:earned-paid,days}}
+function go(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('light',b.dataset.page!==id))}
+document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>go(b.dataset.page));
+function options(id){let el=$(id),old=el.value;el.innerHTML=db.workers.filter(w=>w.active!==false).map(w=>`<option value="${w.id}">${safe(w.name)}</option>`).join('');if([...el.options].some(o=>o.value===old))el.value=old}
+function card(w){let c=calc(w.id);return `<div class="worker"><div class="worker-top"><span class="worker-name">${safe(w.name)}</span><button class="small" onclick="openAccount('${w.id}')">فتح الحساب</button></div><div class="balance ${c.balance<0?'negative':'positive'}">${fmt(c.balance)}</div><div class="muted">المتبقي له · اليومية ${fmt(w.rate)} · ${c.days} يوم مكافئ</div></div>`}
+function render(){['attWorker','reportWorker'].forEach(options);$('countWorkers').textContent=db.workers.filter(w=>w.active!==false).length;$('countToday').textContent=db.entries.filter(e=>e.date===today()&&(e.type==='work'||e.type==='half')).length;$('totalDue').textContent=fmt(db.workers.reduce((s,w)=>s+calc(w.id).balance,0));
+let active=db.workers.filter(w=>w.active!==false);$('dashWorkers').innerHTML=active.map(card).join('');$('dashEmpty').classList.toggle('hidden',active.length>0);$('allWorkers').innerHTML=db.workers.map(w=>`<div class="worker"><div class="worker-top"><span class="worker-name">${safe(w.name)}</span><span class="muted">${w.active===false?'موقوف':'نشط'}</span></div><div class="muted">اليومية: ${fmt(w.rate)}</div><div class="actions"><button class="small" onclick="openAccount('${w.id}')">الحساب</button><button class="small light" onclick="editWorker('${w.id}')">تعديل</button><button class="small red" onclick="toggleWorker('${w.id}')">${w.active===false?'إعادة تفعيل':'إيقاف'}</button></div></div>`).join('');$('workersEmpty').classList.toggle('hidden',db.workers.length>0);renderDay()}
+function clearForm(){$('editId').value='';$('newName').value='';$('newRate').value='';$('workerFormTitle').textContent='إضافة عامل جديد'}
+$('saveWorker').onclick=()=>{let name=$('newName').value.trim(),rate=Number($('newRate').value),id=$('editId').value;if(!name||$('newRate').value===''||!Number.isFinite(rate)||rate<0)return alert('اكتبي اسم العامل وأجرته اليومية بشكل صحيح.');if(db.workers.some(w=>w.name===name&&w.id!==id))return alert('هذا الاسم موجود مسبقًا.');if(id)Object.assign(wkr(id),{name,rate});else db.workers.push({id:crypto.randomUUID(),name,rate,active:true});clearForm();save()};
+$('clearWorker').onclick=clearForm;
+window.editWorker=id=>{let w=wkr(id);$('editId').value=id;$('newName').value=w.name;$('newRate').value=w.rate;$('workerFormTitle').textContent='تعديل بيانات العامل';go('workers');window.scrollTo(0,0)};
+window.toggleWorker=id=>{let w=wkr(id);w.active=w.active===false?true:false;save()};
+function renderDay(){let date=$('attDate').value,rows=db.entries.filter(e=>e.date===date&&(e.type==='work'||e.type==='half'));$('dayRows').innerHTML=rows.length?`<div class="table-wrap"><table><tr><th>العامل</th><th>الدوام</th><th>المبلغ المضاف</th><th></th></tr>${rows.map(e=>`<tr><td>${safe(wkr(e.workerId)?.name||'عامل')}</td><td>دوام</td><td>${fmt(e.amount??e.rate)}</td><td><button class="small red" onclick="removeEntry('${e.id}')">حذف</button></td></tr>`).join('')}</table></div>`:'<div class="empty">ما في دوام مسجل بهذا التاريخ.</div>'}
+$('attDate').onchange=renderDay;
+$('saveAttendance').onclick=()=>{let id=$('attWorker').value,date=$('attDate').value,amount=Number($('attAmount').value),w=wkr(id);if(!w||!date)return alert('اختاري العامل والتاريخ.');if($('attAmount').value===''||!Number.isFinite(amount)||amount<0)return alert('اكتبي المبلغ المستحق لهذا اليوم.');if(db.entries.some(e=>e.workerId===id&&e.date===date&&(e.type==='work'||e.type==='half')))return alert('فيه دوام مسجل لهذا العامل في نفس التاريخ. إذا بدك تغيريه، احذفي التسجيل القديم أولًا.');db.entries.push({id:crypto.randomUUID(),workerId:id,date,type:'work',amount,note:'دوام'});$('attAmount').value='';save();alert('تم حفظ دوام اليوم والمبلغ في حساب العامل.')};
+window.removeEntry=id=>{if(confirm('حذف هذه الحركة؟ سيتم تعديل الحساب تلقائيًا.')){db.entries=db.entries.filter(e=>e.id!==id);save()}};
+window.openAccount=id=>{current=id;showAccount();go('account')};
+$('backHome').onclick=()=>go('dashboard');
+function showAccount(){let w=wkr(current);if(!w)return;let c=calc(current);$('accountName').textContent='حساب '+w.name;$('accountRate').textContent='الأجرة اليومية: '+fmt(w.rate);$('aEarned').textContent=fmt(c.earned);$('aPaid').textContent=fmt(c.paid);$('aBalance').textContent=fmt(c.balance);$('aBalance').className=c.balance<0?'negative':'positive';let es=db.entries.filter(e=>e.workerId===current).sort((a,b)=>b.date.localeCompare(a.date));$('accountRows').innerHTML=es.length?`<div class="table-wrap"><table><tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th><th></th></tr>${es.map(e=>{let plus=['work','half','extra'].includes(e.type);let amt=(e.type==='work'||e.type==='half')?Number(e.amount??(e.rate*(e.type==='work'?1:.5))):e.amount;return `<tr><td>${e.date}</td><td>${safe(e.note||label(e))}</td><td class="${plus?'positive':'negative'}">${plus?'+':'−'} ${fmt(amt)}</td><td><button class="small red" onclick="removeEntry('${e.id}')">حذف</button></td></tr>`}).join('')}</table></div>`:'<div class="empty">لسه ما في حركات على حسابه.</div>'}
+$('editFromAccount').onclick=()=>editWorker(current);
+$('saveMove').onclick=()=>{let type=$('moveType').value,date=$('moveDate').value,amount=Number($('moveAmount').value),note=$('moveNote').value.trim(),w=wkr(current);if(!w||!date)return alert('تأكدي من اختيار التاريخ.');if(['work','paid','advance','extra','deduct'].includes(type)&&(!$('moveAmount').value||!Number.isFinite(amount)||amount<=0))return alert('اكتبي مبلغًا صحيحًا أكبر من صفر.');let e={id:crypto.randomUUID(),workerId:current,date,type,rate:Number(w.rate),amount,note};db.entries.push(e);$('moveAmount').value='';$('moveNote').value='';save();showAccount();alert('تم حفظ الحركة وتحديث الحساب.')};
+function buildReport(){let id=$('reportWorker').value,w=wkr(id);if(!w)return;let from=$('reportFrom').value,to=$('reportTo').value;let es=db.entries.filter(e=>e.workerId===id&&(!from||e.date>=from)&&(!to||e.date<=to)).sort((a,b)=>a.date.localeCompare(b.date));let c=calc(id,es);$('reportOutput').innerHTML=`<h2>كشف حساب ${safe(w.name)}</h2><p class="sub">الفترة: ${from||'كل الفترة'} إلى ${to||'حتى الآن'} · اليومية الحالية ${fmt(w.rate)}</p><div class="grid"><div class="stat"><span>أيام مسجلة</span><b>${c.days}</b></div><div class="stat"><span>إجمالي المستحق</span><b>${fmt(c.earned)}</b></div><div class="stat"><span>ما تم دفعه / حاسبته</span><b>${fmt(c.paid)}</b></div></div><h3 style="margin-top:16px">تفاصيل الحركات</h3>${es.length?`<div class="table-wrap"><table><tr><th>التاريخ</th><th>البيان</th><th>له</th><th>عليه</th></tr>${es.map(e=>{let plus=['work','half','extra'].includes(e.type),amt=(e.type==='work'||e.type==='half')?e.rate*(e.type==='work'?1:.5):e.amount;return `<tr><td>${e.date}</td><td>${safe(e.note||label(e))}</td><td>${plus?fmt(amt):'—'}</td><td>${plus?'—':fmt(amt)}</td></tr>`}).join('')}</table></div>`:'<div class="empty">لا توجد حركات بهذه الفترة.</div>'}<h2 style="margin-top:15px">الرصيد في الفترة: ${fmt(c.balance)}</h2>`}
+$('makeReport').onclick=buildReport;$('print').onclick=()=>{buildReport();go('reports');window.print()};
+$('downloadBackup').onclick=()=>{let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download='daftar-workers-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+$('restoreFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!Array.isArray(x.workers)||!Array.isArray(x.entries))throw 0;if(confirm('استبدال البيانات الحالية بالنسخة المختارة؟')){db=x;save();alert('تمت استعادة النسخة بنجاح.')}}catch{alert('الملف غير صالح أو ليس نسخة من البرنامج.')}e.target.value=''};
+render();
+</script></body></html>
